@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<freemarker-doc-process-config
+	xmlns="https://freemarkerdocprocess.fugerit.org"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="https://freemarkerdocprocess.fugerit.org https://www.fugerit.org/data/java/doc/xsd/freemarker-doc-process-1-0.xsd">
+
+	<docHandlerConfig registerById="false" allowDuplicatedId="false">
+		<docHandler id="csv-opencsv" info="csv" type="org.fugerit.java.doc.mod.opencsv.OpenCSVTypeHandler" />
+		<docHandler id="xlsx-poi" info="xlsx" type="org.fugerit.java.doc.mod.poi.XlsxPoiTypeHandler" />
+	</docHandlerConfig>
+
+	<docChain id="users-report">
+		<chainStep stepType="config">
+			<config id="GUE_FM_CONFIG" version="2.3.35" path="/templates/" mode="class" />
+		</chainStep>
+		<chainStep stepType="complex" map-all="true" template-path="users-report.ftlx" />
+	</docChain>
+
+</freemarker-doc-process-config>

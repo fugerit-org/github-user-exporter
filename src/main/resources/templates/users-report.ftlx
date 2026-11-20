@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doc
+	xmlns="http://javacoredoc.fugerit.org"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://javacoredoc.fugerit.org https://www.fugerit.org/data/java/doc/xsd/doc-2-1.xsd">
+
+	<metadata>
+		<info name="doc-title">${docTitle}</info>
+		<info name="doc-language">${docLanguage}</info>
+		<info name="csv-table-id">users-table</info>
+		<info name="excel-table-id">users-table=Contributors</info>
+		<info name="excel-try-autoresize">true</info>
+		<info name="excel-fail-on-autoresize-error">false</info>
+	</metadata>
+
+	<body>
+		<table columns="5" colwidths="20;12;38;15;15" id="users-table" width="100" padding="2">
+			<row header="true">
+				<cell><para>${labels.login}</para></cell>
+				<cell><para>${labels.id}</para></cell>
+				<cell><para>${labels.htmlUrl}</para></cell>
+				<cell><para>${labels.type}</para></cell>
+				<cell><para>${labels.contributions}</para></cell>
+			</row>
+			<#list users as user>
+			<row>
+				<cell><para>${user.login!""}</para></cell>
+				<cell><para>${user.id?c}</para></cell>
+				<cell><para>${user.htmlUrl!""}</para></cell>
+				<cell><para>${user.type!""}</para></cell>
+				<cell><para>${user.contributions?c}</para></cell>
+			</row>
+			</#list>
+		</table>
+	</body>
+
+</doc>
