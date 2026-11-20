@@ -21,9 +21,9 @@ class UserReportExporterTest {
 
     private static final List<GithubContributor> SAMPLE_USERS = List.of(
             new GithubContributor("fugerit", 101L, "Matteo Franci", "m@fugerit.org", "Collaborator", true,
-                    "Issue Author, Assignee", "https://github.com/fugerit", "User", 420),
+                    "Issue Author, Assignee", 7, 12, "https://github.com/fugerit", "User", 420),
             new GithubContributor("dev&ops", 202L, null, "", "Contributor", false,
-                    null, "https://github.com/dev?a=1&b=2", "Bot", 0));
+                    null, 0, 0, "https://github.com/dev?a=1&b=2", "Bot", 0));
 
     @TempDir
     Path tempDir;
@@ -43,10 +43,13 @@ class UserReportExporterTest {
         assertTrue(content.contains("Email"));
         assertTrue(content.contains("Role"));
         assertTrue(content.contains("Activity"));
+        assertTrue(content.contains("Authored Issues"));
+        assertTrue(content.contains("Assigned Issues"));
         assertTrue(content.contains("Profile URL"));
         assertTrue(content.contains("Contributions"));
         assertTrue(content.contains("Matteo Franci"));
         assertTrue(content.contains("Issue Author, Assignee"));
+        assertTrue(content.contains("\"7\",\"12\""));
         assertTrue(content.contains("dev&ops"));
         assertTrue(content.contains("\"-\""));
     }
@@ -65,6 +68,8 @@ class UserReportExporterTest {
         assertTrue(content.contains("Email"));
         assertTrue(content.contains("Ruolo"));
         assertTrue(content.contains("Attività"));
+        assertTrue(content.contains("Issue Create"));
+        assertTrue(content.contains("Issue Assegnate"));
         assertTrue(content.contains("URL Profilo"));
         assertTrue(content.contains("Contributi"));
     }
@@ -88,9 +93,11 @@ class UserReportExporterTest {
             assertEquals("Email", header.getCell(3).getStringCellValue());
             assertEquals("Role", header.getCell(4).getStringCellValue());
             assertEquals("Activity", header.getCell(5).getStringCellValue());
-            assertEquals("Profile URL", header.getCell(6).getStringCellValue());
-            assertEquals("Type", header.getCell(7).getStringCellValue());
-            assertEquals("Contributions", header.getCell(8).getStringCellValue());
+            assertEquals("Authored Issues", header.getCell(6).getStringCellValue());
+            assertEquals("Assigned Issues", header.getCell(7).getStringCellValue());
+            assertEquals("Profile URL", header.getCell(8).getStringCellValue());
+            assertEquals("Type", header.getCell(9).getStringCellValue());
+            assertEquals("Contributions", header.getCell(10).getStringCellValue());
 
             Row firstData = sheet.getRow(1);
             assertEquals("fugerit", firstData.getCell(0).getStringCellValue());
@@ -99,15 +106,19 @@ class UserReportExporterTest {
             assertEquals("m@fugerit.org", firstData.getCell(3).getStringCellValue());
             assertEquals("Collaborator", firstData.getCell(4).getStringCellValue());
             assertEquals("Issue Author, Assignee", firstData.getCell(5).getStringCellValue());
-            assertEquals("https://github.com/fugerit", firstData.getCell(6).getStringCellValue());
-            assertEquals("User", firstData.getCell(7).getStringCellValue());
-            assertEquals("420", firstData.getCell(8).getStringCellValue());
+            assertEquals("7", firstData.getCell(6).getStringCellValue());
+            assertEquals("12", firstData.getCell(7).getStringCellValue());
+            assertEquals("https://github.com/fugerit", firstData.getCell(8).getStringCellValue());
+            assertEquals("User", firstData.getCell(9).getStringCellValue());
+            assertEquals("420", firstData.getCell(10).getStringCellValue());
 
             Row secondData = sheet.getRow(2);
             assertEquals("-", secondData.getCell(2).getStringCellValue());
             assertEquals("-", secondData.getCell(3).getStringCellValue());
             assertEquals("Contributor", secondData.getCell(4).getStringCellValue());
             assertEquals("-", secondData.getCell(5).getStringCellValue());
+            assertEquals("0", secondData.getCell(6).getStringCellValue());
+            assertEquals("0", secondData.getCell(7).getStringCellValue());
         }
     }
 
@@ -126,6 +137,8 @@ class UserReportExporterTest {
             assertEquals("Nome", sheet.getRow(0).getCell(2).getStringCellValue());
             assertEquals("Ruolo", sheet.getRow(0).getCell(4).getStringCellValue());
             assertEquals("Attività", sheet.getRow(0).getCell(5).getStringCellValue());
+            assertEquals("Issue Create", sheet.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Issue Assegnate", sheet.getRow(0).getCell(7).getStringCellValue());
             assertEquals(0, sheet.getLastRowNum());
         }
     }

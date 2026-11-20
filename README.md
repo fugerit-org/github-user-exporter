@@ -44,7 +44,7 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
 | `-f`, `--format` | Yes | — | Export format: `csv` or `xlsx`. |
 | `-out`, `--output` | Yes | — | Destination output file path (parent directories are created automatically). |
 | `-t`, `--token` | No | — | GitHub Personal Access Token (enables collaborator detection, higher rate limits, and private repositories; never logged). |
-| `-im`, `-iim`, `--include-issues-mode` | No | `NONE` | Selectively include users from issues/PRs: `NONE`, `AUTHOR`, `ASSIGNEE`, `ALL` (or `BOTH`). |
+| `-im`, `-iim`, `--include-issues-mode` | No | `NONE` | Selectively include users from issues/PRs and aggregate issue counts: `NONE`, `AUTHOR`, `ASSIGNEE`, `ALL` (or `BOTH`). |
 | `-l`, `--lang` | No | `en` | Language tag for CLI messages, logs, role/activity values, and table headers (`en` or `it`). |
 | `-h`, `--help` | No | — | Show help message and exit. |
 | `-V`, `--version` | No | — | Print version information and exit. |
@@ -61,7 +61,7 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
   --output target/user-export.csv
 ```
 
-Export contributors, collaborators, issue authors, and assignees to XLSX in Italian:
+Export contributors, collaborators, issue authors, and assignees (with authored/assigned issue counts) to XLSX in Italian:
 
 ```bash
 java -jar target/dist-github-user-exporter-1.0.0.jar \
@@ -85,7 +85,7 @@ java -jar target/dist-github-user-exporter-1.0.0.jar --lang it --help
 The tool aggregates and deduplicates accounts across:
 - Commit contributors (`/repos/{owner}/{repo}/contributors`)
 - Repository collaborators (`/repos/{owner}/{repo}/collaborators`, when `--token` has access; otherwise falls back gracefully to `Contributor`)
-- Issue and Pull Request authors and/or assignees (`/repos/{owner}/{repo}/issues?state=all`), selectively enabled via `--include-issues-mode` (`NONE`, `AUTHOR`, `ASSIGNEE`, `ALL`/`BOTH`)
+- Issue and Pull Request authors and/or assignees (`/repos/{owner}/{repo}/issues?state=all`), selectively enabled via `--include-issues-mode` (`NONE`, `AUTHOR`, `ASSIGNEE`, `ALL`/`BOTH`) with per-user authored and assigned issue counts
 - Public user profile metadata (`/users/{login}`, cached per unique user; falls back to `-` when `name` or `email` is not publicly exposed)
 
 | API Field | English Header | Italian Header |
@@ -96,6 +96,8 @@ The tool aggregates and deduplicates accounts across:
 | `email` | Email | Email |
 | computed role | Role (`Collaborator` / `Contributor`) | Ruolo (`Collaboratore` / `Contributore`) |
 | issue involvement | Activity (`Issue Author`, `Assignee`, or `-`) | Attività (`Autore Issue`, `Assegnatario`, o `-`) |
+| authored issue count | Authored Issues | Issue Create |
+| assigned issue count | Assigned Issues | Issue Assegnate |
 | `html_url` | Profile URL | URL Profilo |
 | `type` | Type | Tipo |
 | `contributions` | Contributions | Contributi |

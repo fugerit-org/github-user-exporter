@@ -42,7 +42,7 @@ class GithubApiClientTest {
     }
 
     @Test
-    void testFetchIssuesAllModeCollaboratorsAndEnrichment() {
+    void testFetchIssuesAllModeCountsCollaboratorsAndEnrichment() {
         AtomicReference<String> authHeader = new AtomicReference<>();
         Map<String, AtomicInteger> profileHits = new ConcurrentHashMap<>();
 
@@ -63,8 +63,12 @@ class GithubApiClientTest {
         this.server.createContext("/repos/fugerit-org/fj-doc/issues", exchange -> sendJson(exchange, 200,
                 "[{\"user\":{\"login\":\"carol\",\"id\":3,\"html_url\":\"https://github.com/carol\",\"type\":\"User\"},"
                         + "\"assignee\":{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"},"
-                        + "\"assignees\":[{\"login\":\"dave\",\"id\":4,\"html_url\":\"https://github.com/dave\",\"type\":\"User\"}]},"
+                        + "\"assignees\":[{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"},"
+                        + "{\"login\":\"dave\",\"id\":4,\"html_url\":\"https://github.com/dave\",\"type\":\"User\"}]},"
                         + "{\"user\":{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"},"
+                        + "\"assignee\":{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"},"
+                        + "\"assignees\":[]},"
+                        + "{\"user\":{\"login\":\"carol\",\"id\":3,\"html_url\":\"https://github.com/carol\",\"type\":\"User\"},"
                         + "\"assignee\":null,\"assignees\":[]}]"));
         this.server.createContext("/repos/fugerit-org/fj-doc/collaborators", exchange -> sendJson(exchange, 200,
                 "[{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"}]"));
@@ -93,6 +97,8 @@ class GithubApiClientTest {
             assertTrue(alice.collaborator());
             assertEquals("Collaborator", alice.role());
             assertEquals("Issue Author, Assignee", alice.activity());
+            assertEquals(1, alice.authoredIssuesCount());
+            assertEquals(2, alice.assignedIssuesCount());
             assertEquals(50, alice.contributions());
 
             GithubContributor bob = users.get(1);
@@ -100,16 +106,22 @@ class GithubApiClientTest {
             assertFalse(bob.collaborator());
             assertEquals("Contributor", bob.role());
             assertEquals("-", bob.activity());
+            assertEquals(0, bob.authoredIssuesCount());
+            assertEquals(0, bob.assignedIssuesCount());
             assertEquals(10, bob.contributions());
 
             GithubContributor carol = users.get(2);
             assertEquals("carol", carol.login());
             assertEquals("Issue Author", carol.activity());
+            assertEquals(2, carol.authoredIssuesCount());
+            assertEquals(0, carol.assignedIssuesCount());
             assertEquals(0, carol.contributions());
 
             GithubContributor dave = users.get(3);
             assertEquals("dave", dave.login());
             assertEquals("Assignee", dave.activity());
+            assertEquals(0, dave.authoredIssuesCount());
+            assertEquals(1, dave.assignedIssuesCount());
             assertNull(dave.name());
             assertNull(dave.email());
 
@@ -138,6 +150,8 @@ class GithubApiClientTest {
             List<GithubContributor> noneUsers = client.fetchContributors("fugerit-org", "modes", null,
                     IssueIncludeMode.NONE, en);
             assertEquals(1, noneUsers.size());
+            assertEquals(0, noneUsers.get(0).authoredIssuesCount());
+            assertEquals(0, noneUsers.get(0).assignedIssuesCount());
             assertEquals(0, issueHits.get());
 
             List<GithubContributor> authorUsers = client.fetchContributors("fugerit-org", "modes", null,
@@ -145,14 +159,18 @@ class GithubApiClientTest {
             assertEquals(2, authorUsers.size());
             assertEquals("authorOnly", authorUsers.get(1).login());
             assertEquals("Issue Author", authorUsers.get(1).activity());
+            assertEquals(1, authorUsers.get(1).authoredIssuesCount());
+            assertEquals(0, authorUsers.get(1).assignedIssuesCount());
 
             List<GithubContributor> assigneeUsers = client.fetchContributors("fugerit-org", "modes", null,
                     IssueIncludeMode.ASSIGNEE, en);
             assertEquals(3, assigneeUsers.size());
             assertEquals("assigneeOne", assigneeUsers.get(1).login());
-            assertEquals("Assignee", assigneeUsers.get(1).activity());
+            assertEquals(0, assigneeUsers.get(1).authoredIssuesCount());
+            assertEquals(1, assigneeUsers.get(1).assignedIssuesCount());
             assertEquals("assigneeTwo", assigneeUsers.get(2).login());
-            assertEquals("Assignee", assigneeUsers.get(2).activity());
+            assertEquals(0, assigneeUsers.get(2).authoredIssuesCount());
+            assertEquals(1, assigneeUsers.get(2).assignedIssuesCount());
         }
     }
 
@@ -174,6 +192,8 @@ class GithubApiClientTest {
             assertFalse(users.get(0).collaborator());
             assertEquals("Contributore", users.get(0).role());
             assertEquals("Alice", users.get(0).name());
+            assertEquals(0, users.get(0).authoredIssuesCount());
+            assertEquals(0, users.get(0).assignedIssuesCount());
         }
     }
 

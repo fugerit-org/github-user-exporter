@@ -73,6 +73,8 @@ class GithubUserExporterCliTest {
         assertTrue(csv.contains("Nome"));
         assertTrue(csv.contains("Ruolo"));
         assertTrue(csv.contains("Attività"));
+        assertTrue(csv.contains("Issue Create"));
+        assertTrue(csv.contains("Issue Assegnate"));
         assertTrue(csv.contains("Matteo Franci"));
         assertTrue(csv.contains("Collaboratore"));
         assertTrue(csv.contains("Issue Reporter"));

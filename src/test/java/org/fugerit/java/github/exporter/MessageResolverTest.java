@@ -22,6 +22,8 @@ class MessageResolverTest {
         assertEquals("Email", headers.get("email"));
         assertEquals("Role", headers.get("role"));
         assertEquals("Activity", headers.get("activity"));
+        assertEquals("Authored Issues", headers.get("authoredIssues"));
+        assertEquals("Assigned Issues", headers.get("assignedIssues"));
         assertEquals("Profile URL", headers.get("htmlUrl"));
         assertEquals("Type", headers.get("type"));
         assertEquals("Contributions", headers.get("contributions"));
@@ -39,6 +41,8 @@ class MessageResolverTest {
         assertEquals("Email", headers.get("email"));
         assertEquals("Ruolo", headers.get("role"));
         assertEquals("Attività", headers.get("activity"));
+        assertEquals("Issue Create", headers.get("authoredIssues"));
+        assertEquals("Issue Assegnate", headers.get("assignedIssues"));
         assertEquals("URL Profilo", headers.get("htmlUrl"));
         assertEquals("Tipo", headers.get("type"));
         assertEquals("Contributi", headers.get("contributions"));

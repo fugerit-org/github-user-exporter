@@ -83,66 +83,81 @@ public class GithubApiClient implements AutoCloseable {
 
         Map<String, ApiUser> uniqueUsers = new LinkedHashMap<>();
         mergeUsers(uniqueUsers, committers);
-        Map<String, Set<IssueActivity>> issueActivities = fetchAndCollectIssueUsers(
+        Map<String, IssueStats> issueStats = fetchAndCollectIssueUsers(
                 owner, repo, token, effectiveMode, uniqueUsers, messages);
         mergeUsers(uniqueUsers, collaborators);
 
         Set<String> collaboratorLogins = collectLogins(collaborators);
-        return enrichUsers(uniqueUsers.values(), collaboratorLogins, issueActivities, token, messages);
+        return enrichUsers(uniqueUsers.values(), collaboratorLogins, issueStats, token, messages);
     }
 
-    private Map<String, Set<IssueActivity>> fetchAndCollectIssueUsers(String owner, String repo, String token,
+    private Map<String, IssueStats> fetchAndCollectIssueUsers(String owner, String repo, String token,
             IssueIncludeMode mode, Map<String, ApiUser> uniqueUsers, MessageResolver messages) {
-        Map<String, Set<IssueActivity>> activities = new HashMap<>();
+        Map<String, IssueStats> issueStats = new HashMap<>();
         if (!mode.isEnabled()) {
-            return activities;
+            return issueStats;
         }
         List<ApiIssue> issues = fetchPaginated(
                 buildRepoUri(owner, repo, "issues?state=all&per_page=" + PER_PAGE + "&page=1"),
                 "issues", ISSUE_LIST_TYPE, owner, repo, token, messages, true);
-        collectIssueUsers(issues, mode, uniqueUsers, activities);
-        log.info("{}", messages.get("log.loadedIssueUsers", activities.size(), mode.name()));
-        return activities;
+        collectIssueUsers(issues, mode, uniqueUsers, issueStats);
+        log.info("{}", messages.get("log.loadedIssueUsers", issueStats.size(), mode.name()));
+        return issueStats;
     }
 
     private static void collectIssueUsers(List<ApiIssue> issues, IssueIncludeMode mode,
-            Map<String, ApiUser> uniqueUsers, Map<String, Set<IssueActivity>> activities) {
+            Map<String, ApiUser> uniqueUsers, Map<String, IssueStats> issueStats) {
         for (ApiIssue issue : issues) {
             if (issue == null) {
                 continue;
             }
             if (mode.includeAuthors()) {
-                collectIssueAuthor(issue, uniqueUsers, activities);
+                collectIssueAuthor(issue, uniqueUsers, issueStats);
             }
             if (mode.includeAssignees()) {
-                collectIssueAssignees(issue, uniqueUsers, activities);
+                collectIssueAssignees(issue, uniqueUsers, issueStats);
             }
         }
     }
 
     private static void collectIssueAuthor(ApiIssue issue, Map<String, ApiUser> uniqueUsers,
-            Map<String, Set<IssueActivity>> activities) {
-        recordIssueParticipant(issue.user(), IssueActivity.AUTHOR, uniqueUsers, activities);
+            Map<String, IssueStats> issueStats) {
+        ApiUser author = issue.user();
+        if (hasLogin(author)) {
+            String key = normalizeLogin(author.login());
+            uniqueUsers.putIfAbsent(key, author);
+            issueStats.computeIfAbsent(key, k -> new IssueStats()).recordAuthor();
+        }
     }
 
     private static void collectIssueAssignees(ApiIssue issue, Map<String, ApiUser> uniqueUsers,
-            Map<String, Set<IssueActivity>> activities) {
-        recordIssueParticipant(issue.assignee(), IssueActivity.ASSIGNEE, uniqueUsers, activities);
-        if (issue.assignees() != null) {
-            for (ApiUser assignee : issue.assignees()) {
-                recordIssueParticipant(assignee, IssueActivity.ASSIGNEE, uniqueUsers, activities);
-            }
+            Map<String, IssueStats> issueStats) {
+        Map<String, ApiUser> issueAssignees = extractUniqueAssignees(issue);
+        for (Map.Entry<String, ApiUser> entry : issueAssignees.entrySet()) {
+            uniqueUsers.putIfAbsent(entry.getKey(), entry.getValue());
+            issueStats.computeIfAbsent(entry.getKey(), k -> new IssueStats()).recordAssignee();
         }
     }
 
-    private static void recordIssueParticipant(ApiUser user, IssueActivity activity, Map<String, ApiUser> uniqueUsers,
-            Map<String, Set<IssueActivity>> activities) {
-        if (user == null || user.login() == null || user.login().isBlank()) {
-            return;
+    private static Map<String, ApiUser> extractUniqueAssignees(ApiIssue issue) {
+        Map<String, ApiUser> assignees = new LinkedHashMap<>();
+        addIfValid(assignees, issue.assignee());
+        if (issue.assignees() != null) {
+            for (ApiUser assignee : issue.assignees()) {
+                addIfValid(assignees, assignee);
+            }
         }
-        String key = normalizeLogin(user.login());
-        uniqueUsers.putIfAbsent(key, user);
-        activities.computeIfAbsent(key, k -> EnumSet.noneOf(IssueActivity.class)).add(activity);
+        return assignees;
+    }
+
+    private static void addIfValid(Map<String, ApiUser> target, ApiUser user) {
+        if (hasLogin(user)) {
+            target.putIfAbsent(normalizeLogin(user.login()), user);
+        }
+    }
+
+    private static boolean hasLogin(ApiUser user) {
+        return user != null && user.login() != null && !user.login().isBlank();
     }
 
     private List<ApiUser> fetchCollaborators(String owner, String repo, String token, MessageResolver messages) {
@@ -228,9 +243,7 @@ public class GithubApiClient implements AutoCloseable {
 
     private static void mergeUsers(Map<String, ApiUser> target, List<ApiUser> users) {
         for (ApiUser user : users) {
-            if (user != null && user.login() != null && !user.login().isBlank()) {
-                target.putIfAbsent(normalizeLogin(user.login()), user);
-            }
+            addIfValid(target, user);
         }
     }
 
@@ -243,23 +256,25 @@ public class GithubApiClient implements AutoCloseable {
     }
 
     private List<GithubContributor> enrichUsers(Collection<ApiUser> users, Set<String> collaboratorLogins,
-            Map<String, Set<IssueActivity>> issueActivities, String token, MessageResolver messages) {
+            Map<String, IssueStats> issueStats, String token, MessageResolver messages) {
         Map<String, UserProfile> profileCache = new HashMap<>();
         List<GithubContributor> enriched = new ArrayList<>(users.size());
         for (ApiUser user : users) {
-            enriched.add(toEnrichedContributor(user, collaboratorLogins, issueActivities, token, profileCache,
-                    messages));
+            enriched.add(toEnrichedContributor(user, collaboratorLogins, issueStats, token, profileCache, messages));
         }
         return List.copyOf(enriched);
     }
 
     private GithubContributor toEnrichedContributor(ApiUser user, Set<String> collaboratorLogins,
-            Map<String, Set<IssueActivity>> issueActivities, String token, Map<String, UserProfile> profileCache,
+            Map<String, IssueStats> issueStats, String token, Map<String, UserProfile> profileCache,
             MessageResolver messages) {
         String key = normalizeLogin(user.login());
         boolean isCollaborator = collaboratorLogins.contains(key);
         UserProfile profile = fetchUserProfile(user.login(), token, profileCache, messages);
-        String activity = formatActivity(issueActivities.get(key), messages);
+        IssueStats stats = issueStats.get(key);
+        String activity = formatActivity(stats, messages);
+        int authoredIssuesCount = stats != null ? stats.authoredCount : 0;
+        int assignedIssuesCount = stats != null ? stats.assignedCount : 0;
         return new GithubContributor(
                 user.login(),
                 user.id(),
@@ -268,16 +283,18 @@ public class GithubApiClient implements AutoCloseable {
                 messages.roleLabel(isCollaborator),
                 isCollaborator,
                 activity,
+                authoredIssuesCount,
+                assignedIssuesCount,
                 user.htmlUrl(),
                 user.type(),
                 user.contributions());
     }
 
-    private static String formatActivity(Set<IssueActivity> activities, MessageResolver messages) {
-        if (activities == null || activities.isEmpty()) {
+    private static String formatActivity(IssueStats stats, MessageResolver messages) {
+        if (stats == null || stats.activities.isEmpty()) {
             return "-";
         }
-        return activities.stream()
+        return stats.activities.stream()
                 .map(activity -> messages.get(activity.messageKey()))
                 .collect(Collectors.joining(", "));
     }
@@ -395,6 +412,22 @@ public class GithubApiClient implements AutoCloseable {
 
         String messageKey() {
             return this.messageKey;
+        }
+    }
+
+    private static final class IssueStats {
+        private final Set<IssueActivity> activities = EnumSet.noneOf(IssueActivity.class);
+        private int authoredCount;
+        private int assignedCount;
+
+        void recordAuthor() {
+            this.activities.add(IssueActivity.AUTHOR);
+            this.authoredCount++;
+        }
+
+        void recordAssignee() {
+            this.activities.add(IssueActivity.ASSIGNEE);
+            this.assignedCount++;
         }
     }
 

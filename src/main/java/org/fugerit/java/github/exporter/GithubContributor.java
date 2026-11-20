@@ -12,6 +12,8 @@ public record GithubContributor(
         String role,
         boolean collaborator,
         String activity,
+        int authoredIssuesCount,
+        int assignedIssuesCount,
         @JsonProperty("html_url") String htmlUrl,
         String type,
         int contributions) {

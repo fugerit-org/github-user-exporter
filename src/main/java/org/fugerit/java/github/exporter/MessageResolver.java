@@ -46,16 +46,18 @@ public final class MessageResolver {
     }
 
     public Map<String, String> tableHeaders() {
-        return Map.of(
-                "login", this.get("table.header.login"),
-                "id", this.get("table.header.id"),
-                "name", this.get("table.header.name"),
-                "email", this.get("table.header.email"),
-                "role", this.get("table.header.role"),
-                "activity", this.get("table.header.activity"),
-                "htmlUrl", this.get("table.header.htmlUrl"),
-                "type", this.get("table.header.type"),
-                "contributions", this.get("table.header.contributions"));
+        return Map.ofEntries(
+                Map.entry("login", this.get("table.header.login")),
+                Map.entry("id", this.get("table.header.id")),
+                Map.entry("name", this.get("table.header.name")),
+                Map.entry("email", this.get("table.header.email")),
+                Map.entry("role", this.get("table.header.role")),
+                Map.entry("activity", this.get("table.header.activity")),
+                Map.entry("authoredIssues", this.get("header.issues.authored")),
+                Map.entry("assignedIssues", this.get("header.issues.assigned")),
+                Map.entry("htmlUrl", this.get("table.header.htmlUrl")),
+                Map.entry("type", this.get("table.header.type")),
+                Map.entry("contributions", this.get("table.header.contributions")));
     }
 
     public String roleLabel(boolean collaborator) {
