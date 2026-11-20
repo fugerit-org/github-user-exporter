@@ -35,6 +35,10 @@ public class GithubUserExporterCli implements Callable<Integer> {
     @Option(names = { "-l", "--lang" }, defaultValue = "en", descriptionKey = "cli.option.lang")
     private String lang;
 
+    @Option(names = { "-im", "-iim",
+            "--include-issues-mode" }, defaultValue = "NONE", descriptionKey = "cli.option.includeIssuesMode")
+    private String includeIssuesMode;
+
     private final Supplier<GithubApiClient> apiClientFactory;
     private final UserReportExporter reportExporter;
 
@@ -68,7 +72,8 @@ public class GithubUserExporterCli implements Callable<Integer> {
         MessageResolver messages = MessageResolver.forLanguage(this.lang);
         try {
             ExportFormat exportFormat = ExportFormat.parse(this.format, messages);
-            executeExport(exportFormat, messages);
+            IssueIncludeMode issuesMode = IssueIncludeMode.parse(this.includeIssuesMode, messages);
+            executeExport(exportFormat, issuesMode, messages);
             return CommandLine.ExitCode.OK;
         } catch (IllegalArgumentException | ExportException e) {
             log.error("{}", e.getMessage());
@@ -76,18 +81,18 @@ public class GithubUserExporterCli implements Callable<Integer> {
         }
     }
 
-    private void executeExport(ExportFormat exportFormat, MessageResolver messages) {
+    private void executeExport(ExportFormat exportFormat, IssueIncludeMode issuesMode, MessageResolver messages) {
         log.info("{}", messages.get("log.start", this.owner, this.repo, this.output, exportFormat.handlerId()));
-        List<GithubContributor> contributors = fetchContributors(messages);
+        List<GithubContributor> contributors = fetchContributors(issuesMode, messages);
         logFetchResult(contributors, messages);
         log.info("{}", messages.get("log.exporting", exportFormat.handlerId(), this.output));
         this.reportExporter.export(contributors, this.owner, this.repo, exportFormat, this.output, messages);
         log.info("{}", messages.get("log.success", contributors.size(), this.output));
     }
 
-    private List<GithubContributor> fetchContributors(MessageResolver messages) {
+    private List<GithubContributor> fetchContributors(IssueIncludeMode issuesMode, MessageResolver messages) {
         try (GithubApiClient client = this.apiClientFactory.get()) {
-            return client.fetchContributors(this.owner, this.repo, this.token, messages);
+            return client.fetchContributors(this.owner, this.repo, this.token, issuesMode, messages);
         }
     }
 

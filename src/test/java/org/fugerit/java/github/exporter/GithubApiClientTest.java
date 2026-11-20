@@ -1,6 +1,8 @@
 package org.fugerit.java.github.exporter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,6 +12,9 @@ import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
@@ -37,8 +42,10 @@ class GithubApiClientTest {
     }
 
     @Test
-    void testFetchContributorsPaginatedWithToken() {
+    void testFetchIssuesAllModeCollaboratorsAndEnrichment() {
         AtomicReference<String> authHeader = new AtomicReference<>();
+        Map<String, AtomicInteger> profileHits = new ConcurrentHashMap<>();
+
         this.server.createContext("/repos/fugerit-org/fj-doc/contributors", exchange -> {
             authHeader.set(exchange.getRequestHeaders().getFirst("Authorization"));
             String query = exchange.getRequestURI().getQuery();
@@ -53,14 +60,120 @@ class GithubApiClientTest {
                         "[{\"login\":\"bob\",\"id\":2,\"html_url\":\"https://github.com/bob\",\"type\":\"User\",\"contributions\":10}]");
             }
         });
+        this.server.createContext("/repos/fugerit-org/fj-doc/issues", exchange -> sendJson(exchange, 200,
+                "[{\"user\":{\"login\":\"carol\",\"id\":3,\"html_url\":\"https://github.com/carol\",\"type\":\"User\"},"
+                        + "\"assignee\":{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"},"
+                        + "\"assignees\":[{\"login\":\"dave\",\"id\":4,\"html_url\":\"https://github.com/dave\",\"type\":\"User\"}]},"
+                        + "{\"user\":{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"},"
+                        + "\"assignee\":null,\"assignees\":[]}]"));
+        this.server.createContext("/repos/fugerit-org/fj-doc/collaborators", exchange -> sendJson(exchange, 200,
+                "[{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\"}]"));
+        this.server.createContext("/users/", exchange -> {
+            String login = exchange.getRequestURI().getPath().substring("/users/".length());
+            profileHits.computeIfAbsent(login, k -> new AtomicInteger()).incrementAndGet();
+            if ("alice".equals(login)) {
+                sendJson(exchange, 200, "{\"name\":\"Alice Smith\",\"email\":\"alice@example.org\"}");
+            } else if ("dave".equals(login)) {
+                sendJson(exchange, 404, "{\"message\":\"Not Found\"}");
+            } else {
+                sendJson(exchange, 200, "{\"name\":null,\"email\":null}");
+            }
+        });
 
         try (GithubApiClient client = new GithubApiClient(HttpClient.newHttpClient(), this.baseUrl)) {
             List<GithubContributor> users = client.fetchContributors("fugerit-org", "fj-doc", "test-token",
-                    MessageResolver.forLanguage("en"));
-            assertEquals(2, users.size());
-            assertEquals("alice", users.get(0).login());
-            assertEquals("bob", users.get(1).login());
+                    IssueIncludeMode.ALL, MessageResolver.forLanguage("en"));
+            assertEquals(4, users.size());
             assertEquals("Bearer test-token", authHeader.get());
+
+            GithubContributor alice = users.get(0);
+            assertEquals("alice", alice.login());
+            assertEquals("Alice Smith", alice.name());
+            assertEquals("alice@example.org", alice.email());
+            assertTrue(alice.collaborator());
+            assertEquals("Collaborator", alice.role());
+            assertEquals("Issue Author, Assignee", alice.activity());
+            assertEquals(50, alice.contributions());
+
+            GithubContributor bob = users.get(1);
+            assertEquals("bob", bob.login());
+            assertFalse(bob.collaborator());
+            assertEquals("Contributor", bob.role());
+            assertEquals("-", bob.activity());
+            assertEquals(10, bob.contributions());
+
+            GithubContributor carol = users.get(2);
+            assertEquals("carol", carol.login());
+            assertEquals("Issue Author", carol.activity());
+            assertEquals(0, carol.contributions());
+
+            GithubContributor dave = users.get(3);
+            assertEquals("dave", dave.login());
+            assertEquals("Assignee", dave.activity());
+            assertNull(dave.name());
+            assertNull(dave.email());
+
+            assertEquals(1, profileHits.get("alice").get());
+            assertEquals(1, profileHits.get("bob").get());
+        }
+    }
+
+    @Test
+    void testSelectiveIssueModesNoneAuthorAssignee() {
+        AtomicInteger issueHits = new AtomicInteger();
+        this.server.createContext("/repos/fugerit-org/modes/contributors", exchange -> sendJson(exchange, 200,
+                "[{\"login\":\"committer\",\"id\":1,\"html_url\":\"https://github.com/committer\",\"type\":\"User\",\"contributions\":3}]"));
+        this.server.createContext("/repos/fugerit-org/modes/issues", exchange -> {
+            issueHits.incrementAndGet();
+            sendJson(exchange, 200,
+                    "[{\"user\":{\"login\":\"authorOnly\",\"id\":2,\"html_url\":\"https://github.com/authorOnly\",\"type\":\"User\"},"
+                            + "\"assignee\":{\"login\":\"assigneeOne\",\"id\":3,\"html_url\":\"https://github.com/assigneeOne\",\"type\":\"User\"},"
+                            + "\"assignees\":[{\"login\":\"assigneeTwo\",\"id\":4,\"html_url\":\"https://github.com/assigneeTwo\",\"type\":\"User\"}]}]");
+        });
+        this.server.createContext("/users/",
+                exchange -> sendJson(exchange, 200, "{\"name\":\"User\",\"email\":null}"));
+
+        MessageResolver en = MessageResolver.forLanguage("en");
+        try (GithubApiClient client = new GithubApiClient(HttpClient.newHttpClient(), this.baseUrl)) {
+            List<GithubContributor> noneUsers = client.fetchContributors("fugerit-org", "modes", null,
+                    IssueIncludeMode.NONE, en);
+            assertEquals(1, noneUsers.size());
+            assertEquals(0, issueHits.get());
+
+            List<GithubContributor> authorUsers = client.fetchContributors("fugerit-org", "modes", null,
+                    IssueIncludeMode.AUTHOR, en);
+            assertEquals(2, authorUsers.size());
+            assertEquals("authorOnly", authorUsers.get(1).login());
+            assertEquals("Issue Author", authorUsers.get(1).activity());
+
+            List<GithubContributor> assigneeUsers = client.fetchContributors("fugerit-org", "modes", null,
+                    IssueIncludeMode.ASSIGNEE, en);
+            assertEquals(3, assigneeUsers.size());
+            assertEquals("assigneeOne", assigneeUsers.get(1).login());
+            assertEquals("Assignee", assigneeUsers.get(1).activity());
+            assertEquals("assigneeTwo", assigneeUsers.get(2).login());
+            assertEquals("Assignee", assigneeUsers.get(2).activity());
+        }
+    }
+
+    @Test
+    void testCollaboratorsFallbackWhenUnauthorized() {
+        this.server.createContext("/repos/fugerit-org/pub/contributors", exchange -> sendJson(exchange, 200,
+                "[{\"login\":\"alice\",\"id\":1,\"html_url\":\"https://github.com/alice\",\"type\":\"User\",\"contributions\":5}]"));
+        this.server.createContext("/repos/fugerit-org/pub/issues",
+                exchange -> sendJson(exchange, 410, "{\"message\":\"Issues are disabled\"}"));
+        this.server.createContext("/repos/fugerit-org/pub/collaborators",
+                exchange -> sendJson(exchange, 403, "{\"message\":\"Must have push access\"}"));
+        this.server.createContext("/users/alice",
+                exchange -> sendJson(exchange, 200, "{\"name\":\"Alice\",\"email\":null}"));
+
+        try (GithubApiClient client = new GithubApiClient(HttpClient.newHttpClient(), this.baseUrl)) {
+            List<GithubContributor> users = client.fetchContributors("fugerit-org", "pub", "read-only-token",
+                    IssueIncludeMode.ALL, MessageResolver.forLanguage("it"));
+            assertEquals(1, users.size());
+            assertFalse(users.get(0).collaborator());
+            assertEquals("Contributore", users.get(0).role());
+            assertEquals("Alice", users.get(0).name());
         }
     }
 

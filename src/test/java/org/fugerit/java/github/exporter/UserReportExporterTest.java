@@ -20,8 +20,10 @@ import org.junit.jupiter.api.io.TempDir;
 class UserReportExporterTest {
 
     private static final List<GithubContributor> SAMPLE_USERS = List.of(
-            new GithubContributor("fugerit", 101L, "https://github.com/fugerit", "User", 420),
-            new GithubContributor("dev&ops", 202L, "https://github.com/dev?a=1&b=2", "Bot", 15));
+            new GithubContributor("fugerit", 101L, "Matteo Franci", "m@fugerit.org", "Collaborator", true,
+                    "Issue Author, Assignee", "https://github.com/fugerit", "User", 420),
+            new GithubContributor("dev&ops", 202L, null, "", "Contributor", false,
+                    null, "https://github.com/dev?a=1&b=2", "Bot", 0));
 
     @TempDir
     Path tempDir;
@@ -37,11 +39,16 @@ class UserReportExporterTest {
         assertTrue(Files.exists(outFile));
         String content = Files.readString(outFile, StandardCharsets.UTF_8);
         assertTrue(content.contains("Login"));
+        assertTrue(content.contains("Name"));
+        assertTrue(content.contains("Email"));
+        assertTrue(content.contains("Role"));
+        assertTrue(content.contains("Activity"));
         assertTrue(content.contains("Profile URL"));
         assertTrue(content.contains("Contributions"));
-        assertTrue(content.contains("fugerit"));
+        assertTrue(content.contains("Matteo Franci"));
+        assertTrue(content.contains("Issue Author, Assignee"));
         assertTrue(content.contains("dev&ops"));
-        assertTrue(content.contains("420"));
+        assertTrue(content.contains("\"-\""));
     }
 
     @Test
@@ -54,6 +61,10 @@ class UserReportExporterTest {
 
         String content = Files.readString(outFile, StandardCharsets.UTF_8);
         assertTrue(content.contains("Utente"));
+        assertTrue(content.contains("Nome"));
+        assertTrue(content.contains("Email"));
+        assertTrue(content.contains("Ruolo"));
+        assertTrue(content.contains("Attività"));
         assertTrue(content.contains("URL Profilo"));
         assertTrue(content.contains("Contributi"));
     }
@@ -68,21 +79,35 @@ class UserReportExporterTest {
 
         assertTrue(Files.exists(outFile));
         try (InputStream is = Files.newInputStream(outFile); XSSFWorkbook workbook = new XSSFWorkbook(is)) {
-            Sheet sheet = workbook.getSheet("Contributors");
+            Sheet sheet = workbook.getSheet("Users");
             assertNotNull(sheet);
             Row header = sheet.getRow(0);
             assertEquals("Login", header.getCell(0).getStringCellValue());
             assertEquals("ID", header.getCell(1).getStringCellValue());
-            assertEquals("Profile URL", header.getCell(2).getStringCellValue());
-            assertEquals("Type", header.getCell(3).getStringCellValue());
-            assertEquals("Contributions", header.getCell(4).getStringCellValue());
+            assertEquals("Name", header.getCell(2).getStringCellValue());
+            assertEquals("Email", header.getCell(3).getStringCellValue());
+            assertEquals("Role", header.getCell(4).getStringCellValue());
+            assertEquals("Activity", header.getCell(5).getStringCellValue());
+            assertEquals("Profile URL", header.getCell(6).getStringCellValue());
+            assertEquals("Type", header.getCell(7).getStringCellValue());
+            assertEquals("Contributions", header.getCell(8).getStringCellValue());
 
             Row firstData = sheet.getRow(1);
             assertEquals("fugerit", firstData.getCell(0).getStringCellValue());
             assertEquals("101", firstData.getCell(1).getStringCellValue());
-            assertEquals("https://github.com/fugerit", firstData.getCell(2).getStringCellValue());
-            assertEquals("User", firstData.getCell(3).getStringCellValue());
-            assertEquals("420", firstData.getCell(4).getStringCellValue());
+            assertEquals("Matteo Franci", firstData.getCell(2).getStringCellValue());
+            assertEquals("m@fugerit.org", firstData.getCell(3).getStringCellValue());
+            assertEquals("Collaborator", firstData.getCell(4).getStringCellValue());
+            assertEquals("Issue Author, Assignee", firstData.getCell(5).getStringCellValue());
+            assertEquals("https://github.com/fugerit", firstData.getCell(6).getStringCellValue());
+            assertEquals("User", firstData.getCell(7).getStringCellValue());
+            assertEquals("420", firstData.getCell(8).getStringCellValue());
+
+            Row secondData = sheet.getRow(2);
+            assertEquals("-", secondData.getCell(2).getStringCellValue());
+            assertEquals("-", secondData.getCell(3).getStringCellValue());
+            assertEquals("Contributor", secondData.getCell(4).getStringCellValue());
+            assertEquals("-", secondData.getCell(5).getStringCellValue());
         }
     }
 
@@ -95,9 +120,12 @@ class UserReportExporterTest {
         exporter.export(List.of(), "fugerit-org", "empty-repo", ExportFormat.XLSX, outFile, messages);
 
         try (InputStream is = Files.newInputStream(outFile); XSSFWorkbook workbook = new XSSFWorkbook(is)) {
-            Sheet sheet = workbook.getSheet("Contributors");
+            Sheet sheet = workbook.getSheet("Users");
             assertNotNull(sheet);
             assertEquals("Utente", sheet.getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Nome", sheet.getRow(0).getCell(2).getStringCellValue());
+            assertEquals("Ruolo", sheet.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Attività", sheet.getRow(0).getCell(5).getStringCellValue());
             assertEquals(0, sheet.getLastRowNum());
         }
     }

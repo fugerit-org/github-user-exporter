@@ -7,6 +7,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record GithubContributor(
         String login,
         long id,
+        String name,
+        String email,
+        String role,
+        boolean collaborator,
+        String activity,
         @JsonProperty("html_url") String htmlUrl,
         String type,
         int contributions) {

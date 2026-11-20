@@ -49,9 +49,17 @@ public final class MessageResolver {
         return Map.of(
                 "login", this.get("table.header.login"),
                 "id", this.get("table.header.id"),
+                "name", this.get("table.header.name"),
+                "email", this.get("table.header.email"),
+                "role", this.get("table.header.role"),
+                "activity", this.get("table.header.activity"),
                 "htmlUrl", this.get("table.header.htmlUrl"),
                 "type", this.get("table.header.type"),
                 "contributions", this.get("table.header.contributions"));
+    }
+
+    public String roleLabel(boolean collaborator) {
+        return this.get(collaborator ? "role.collaborator" : "role.contributor");
     }
 
     public String languageTag() {

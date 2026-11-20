@@ -1,6 +1,6 @@
 # github-user-exporter
 
-Lightweight Java 21 CLI application to fetch contributors from a GitHub repository via the GitHub REST API (using standard JDK `java.net.http.HttpClient`) and export them to **CSV** or **XLSX** using [Fugerit Venus Doc](https://github.com/fugerit-org/fj-doc).
+Lightweight Java 21 CLI application to fetch contributors, collaborators, and optionally issue/PR authors and assignees from a GitHub repository via the GitHub REST API (using standard JDK `java.net.http.HttpClient`), enrich each unique account with public profile metadata (`/users/{login}`), and export the aggregated dataset to **CSV** or **XLSX** using [Fugerit Venus Doc](https://github.com/fugerit-org/fj-doc).
 
 ## Requirements
 
@@ -43,8 +43,9 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
 | `-r`, `--repo` | Yes | — | GitHub repository name. |
 | `-f`, `--format` | Yes | — | Export format: `csv` or `xlsx`. |
 | `-out`, `--output` | Yes | — | Destination output file path (parent directories are created automatically). |
-| `-t`, `--token` | No | — | GitHub Personal Access Token (recommended for higher rate limits or private repositories; never logged). |
-| `-l`, `--lang` | No | `en` | Language tag for CLI messages, logs, and table headers (`en` or `it`). |
+| `-t`, `--token` | No | — | GitHub Personal Access Token (enables collaborator detection, higher rate limits, and private repositories; never logged). |
+| `-im`, `-iim`, `--include-issues-mode` | No | `NONE` | Selectively include users from issues/PRs: `NONE`, `AUTHOR`, `ASSIGNEE`, `ALL` (or `BOTH`). |
+| `-l`, `--lang` | No | `en` | Language tag for CLI messages, logs, role/activity values, and table headers (`en` or `it`). |
 | `-h`, `--help` | No | — | Show help message and exit. |
 | `-V`, `--version` | No | — | Print version information and exit. |
 
@@ -60,7 +61,7 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
   --output target/user-export.csv
 ```
 
-Export contributors to XLSX with Italian headers/logs and a GitHub token:
+Export contributors, collaborators, issue authors, and assignees to XLSX in Italian:
 
 ```bash
 java -jar target/dist-github-user-exporter-1.0.0.jar \
@@ -68,6 +69,7 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
   -r fj-doc \
   -f xlsx \
   -out target/contributori.xlsx \
+  --include-issues-mode ALL \
   -l it \
   -t "$GITHUB_TOKEN"
 ```
@@ -78,19 +80,27 @@ Display localized help in Italian:
 java -jar target/dist-github-user-exporter-1.0.0.jar --lang it --help
 ```
 
-## Exported Columns
+## User Discovery & Exported Columns
 
-Each contributor row includes the following GitHub REST API fields:
+The tool aggregates and deduplicates accounts across:
+- Commit contributors (`/repos/{owner}/{repo}/contributors`)
+- Repository collaborators (`/repos/{owner}/{repo}/collaborators`, when `--token` has access; otherwise falls back gracefully to `Contributor`)
+- Issue and Pull Request authors and/or assignees (`/repos/{owner}/{repo}/issues?state=all`), selectively enabled via `--include-issues-mode` (`NONE`, `AUTHOR`, `ASSIGNEE`, `ALL`/`BOTH`)
+- Public user profile metadata (`/users/{login}`, cached per unique user; falls back to `-` when `name` or `email` is not publicly exposed)
 
 | API Field | English Header | Italian Header |
 | --- | --- | --- |
 | `login` | Login | Utente |
 | `id` | ID | ID |
+| `name` | Name | Nome |
+| `email` | Email | Email |
+| computed role | Role (`Collaborator` / `Contributor`) | Ruolo (`Collaboratore` / `Contributore`) |
+| issue involvement | Activity (`Issue Author`, `Assignee`, or `-`) | Attività (`Autore Issue`, `Assegnatario`, o `-`) |
 | `html_url` | Profile URL | URL Profilo |
 | `type` | Type | Tipo |
 | `contributions` | Contributions | Contributi |
 
-In XLSX output, the data is written to the `Contributors` worksheet with automatic column resizing enabled.
+In XLSX output, the data is written to the `Users` worksheet with automatic column resizing enabled.
 
 ## Configuration & Customization
 
