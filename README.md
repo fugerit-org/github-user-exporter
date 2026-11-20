@@ -1,5 +1,7 @@
 # github-user-exporter
 
+See [CHANGELOG.md](CHANGELOG.md) for a history of notable changes.
+
 Lightweight Java 21 CLI application to fetch contributors, collaborators, and optionally issue/PR authors and assignees from a GitHub repository via the GitHub REST API (using standard JDK `java.net.http.HttpClient`), enrich each unique account with public profile metadata (`/users/{login}`), and export the aggregated dataset to **CSV** or **XLSX** using [Fugerit Venus Doc](https://github.com/fugerit-org/fj-doc).
 
 ## Requirements
@@ -43,11 +45,15 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
 | `-r`, `--repo` | Yes | — | GitHub repository name. |
 | `-f`, `--format` | Yes | — | Export format: `csv` or `xlsx`. |
 | `-out`, `--output` | Yes | — | Destination output file path (parent directories are created automatically). |
-| `-t`, `--token` | No | — | GitHub Personal Access Token (enables collaborator detection, higher rate limits, and private repositories; never logged). |
+| `-t`, `--token` | No | — | GitHub Personal Access Token (**recommended**; enables collaborator detection, higher rate limits, and private repositories; never logged). |
 | `-im`, `-iim`, `--include-issues-mode` | No | `NONE` | Selectively include users from issues/PRs and append issue columns: `NONE`, `AUTHOR`, `ASSIGNEE`, `ALL` (or `BOTH`). |
 | `-l`, `--lang` | No | `en` | Language tag for CLI messages, logs, role/activity values, and table headers (`en` or `it`). |
 | `-h`, `--help` | No | — | Show help message and exit. |
 | `-V`, `--version` | No | — | Print version information and exit. |
+
+> [!TIP]
+> **Using a GitHub Token (`--token` / `-t`) is strongly recommended.**
+> Unauthenticated GitHub REST API calls are limited to **60 requests per hour**, which can be quickly exhausted because the exporter enriches each unique user via `/users/{login}` and paginates contributors/issues. Passing a Personal Access Token (e.g., `-t "$GITHUB_TOKEN"`) raises the limit to **5,000 requests per hour**, enables **Collaborator** role detection (for tokens with repository access), and supports **private repositories**. The token is never logged.
 
 ### Examples
 
@@ -58,7 +64,8 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
   --owner fugerit-org \
   --repo fj-doc \
   --format csv \
-  --output target/user-export.csv
+  --output target/user-export.csv \
+  --token "$GITHUB_TOKEN"
 ```
 
 Export contributors, collaborators, issue authors, and assignees (with authored/assigned issue counts) to XLSX in Italian:
