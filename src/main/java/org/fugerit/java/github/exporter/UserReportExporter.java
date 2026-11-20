@@ -24,9 +24,14 @@ public class UserReportExporter {
 
     public void export(List<GithubContributor> users, String owner, String repo, ExportFormat format,
             Path outputPath, MessageResolver messages) {
+        export(users, owner, repo, format, outputPath, false, messages);
+    }
+
+    public void export(List<GithubContributor> users, String owner, String repo, ExportFormat format,
+            Path outputPath, boolean includeIssues, MessageResolver messages) {
         try {
             ensureParentDirectory(outputPath);
-            DocProcessContext context = buildContext(users, owner, repo, messages);
+            DocProcessContext context = buildContext(users, owner, repo, includeIssues, messages);
             try (OutputStream out = Files.newOutputStream(outputPath)) {
                 this.docConfig.fullProcess(CHAIN_ID, context, format.handlerId(), out);
             }
@@ -36,10 +41,11 @@ public class UserReportExporter {
     }
 
     private static DocProcessContext buildContext(List<GithubContributor> users, String owner, String repo,
-            MessageResolver messages) {
+            boolean includeIssues, MessageResolver messages) {
         return DocProcessContext.newContext()
                 .withAtt("users", users)
                 .withAtt("labels", messages.tableHeaders())
+                .withAtt("includeIssues", includeIssues)
                 .withAtt("docTitle", messages.get("doc.title", owner, repo))
                 .withAtt("docLanguage", messages.languageTag());
     }

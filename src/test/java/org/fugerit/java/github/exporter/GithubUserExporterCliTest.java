@@ -1,6 +1,7 @@
 package org.fugerit.java.github.exporter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -69,12 +70,10 @@ class GithubUserExporterCliTest {
 
         assertEquals(CommandLine.ExitCode.OK, exitCode);
         String csv = Files.readString(outFile, StandardCharsets.UTF_8);
-        assertTrue(csv.contains("Utente"));
-        assertTrue(csv.contains("Nome"));
-        assertTrue(csv.contains("Ruolo"));
-        assertTrue(csv.contains("Attività"));
-        assertTrue(csv.contains("Issue Create"));
-        assertTrue(csv.contains("Issue Assegnate"));
+        String headerLine = csv.lines().findFirst().orElse("");
+        assertEquals(
+                "\"Utente\",\"ID\",\"Nome\",\"Email\",\"Ruolo\",\"URL Profilo\",\"Tipo\",\"Contributi\",\"Attività\",\"Issue Create\",\"Issue Assegnate\"",
+                headerLine);
         assertTrue(csv.contains("Matteo Franci"));
         assertTrue(csv.contains("Collaboratore"));
         assertTrue(csv.contains("Issue Reporter"));
@@ -82,6 +81,26 @@ class GithubUserExporterCliTest {
         assertTrue(csv.contains("Issue Assignee"));
         assertTrue(csv.contains("Assegnatario"));
         assertTrue(csv.contains("999"));
+    }
+
+    @Test
+    void testCliCsvExportDefaultNoneOmitsIssueColumns() throws IOException {
+        Path outFile = this.tempDir.resolve("report-none.csv");
+        GithubUserExporterCli cli = new GithubUserExporterCli(
+                () -> new GithubApiClient(HttpClient.newHttpClient(), this.baseUrl), new UserReportExporter());
+        String[] args = { "-o", "fugerit-org", "-r", "fj-doc", "--format", "csv", "-out", outFile.toString() };
+
+        int exitCode = GithubUserExporterCli.createCommandLine(cli, args).execute(args);
+
+        assertEquals(CommandLine.ExitCode.OK, exitCode);
+        String csv = Files.readString(outFile, StandardCharsets.UTF_8);
+        String headerLine = csv.lines().findFirst().orElse("");
+        assertEquals(
+                "\"Login\",\"ID\",\"Name\",\"Email\",\"Role\",\"Profile URL\",\"Type\",\"Contributions\"",
+                headerLine);
+        assertFalse(csv.contains("Activity"));
+        assertFalse(csv.contains("Authored Issues"));
+        assertFalse(csv.contains("Assigned Issues"));
     }
 
     @Test

@@ -86,7 +86,8 @@ public class GithubUserExporterCli implements Callable<Integer> {
         List<GithubContributor> contributors = fetchContributors(issuesMode, messages);
         logFetchResult(contributors, messages);
         log.info("{}", messages.get("log.exporting", exportFormat.handlerId(), this.output));
-        this.reportExporter.export(contributors, this.owner, this.repo, exportFormat, this.output, messages);
+        this.reportExporter.export(contributors, this.owner, this.repo, exportFormat, this.output,
+                issuesMode.isEnabled(), messages);
         log.info("{}", messages.get("log.success", contributors.size(), this.output));
     }
 

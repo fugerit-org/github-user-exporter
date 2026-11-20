@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<#assign showIssues=includeIssues!false>
 <doc
 	xmlns="http://javacoredoc.fugerit.org"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -14,19 +15,21 @@
 	</metadata>
 
 	<body>
-		<table columns="11" colwidths="10;7;12;13;9;10;6;6;15;6;6" id="users-table" width="100" padding="2">
+		<table columns="${showIssues?then('11', '8')}" colwidths="${showIssues?then('10;7;12;13;9;15;6;6;10;6;6', '12;8;15;17;11;21;8;8')}" id="users-table" width="100" padding="2">
 			<row header="true">
 				<cell><para>${labels.login}</para></cell>
 				<cell><para>${labels.id}</para></cell>
 				<cell><para>${labels.name}</para></cell>
 				<cell><para>${labels.email}</para></cell>
 				<cell><para>${labels.role}</para></cell>
-				<cell><para>${labels.activity}</para></cell>
-				<cell><para>${labels.authoredIssues}</para></cell>
-				<cell><para>${labels.assignedIssues}</para></cell>
 				<cell><para>${labels.htmlUrl}</para></cell>
 				<cell><para>${labels.type}</para></cell>
 				<cell><para>${labels.contributions}</para></cell>
+				<#if showIssues>
+				<cell><para>${labels.activity}</para></cell>
+				<cell><para>${labels.authoredIssues}</para></cell>
+				<cell><para>${labels.assignedIssues}</para></cell>
+				</#if>
 			</row>
 			<#list users as user>
 			<row>
@@ -35,12 +38,14 @@
 				<cell><para>${(user.name?has_content)?then(user.name, "-")}</para></cell>
 				<cell><para>${(user.email?has_content)?then(user.email, "-")}</para></cell>
 				<cell><para>${user.role!""}</para></cell>
-				<cell><para>${(user.activity?has_content)?then(user.activity, "-")}</para></cell>
-				<cell><para>${(user.authoredIssuesCount!0)?c}</para></cell>
-				<cell><para>${(user.assignedIssuesCount!0)?c}</para></cell>
 				<cell><para>${user.htmlUrl!""}</para></cell>
 				<cell><para>${user.type!""}</para></cell>
 				<cell><para>${user.contributions?c}</para></cell>
+				<#if showIssues>
+				<cell><para>${(user.activity?has_content)?then(user.activity, "-")}</para></cell>
+				<cell><para>${(user.authoredIssuesCount!0)?c}</para></cell>
+				<cell><para>${(user.assignedIssuesCount!0)?c}</para></cell>
+				</#if>
 			</row>
 			</#list>
 		</table>
