@@ -4,8 +4,9 @@ See [CHANGELOG.md](CHANGELOG.md) for a history of notable changes.
 
 [![license](https://img.shields.io/badge/License-Apache%20License%202.0-teal.svg)](https://opensource.org/licenses/Apache-2.0)
 [![code of conduct](https://img.shields.io/badge/conduct-Contributor%20Covenant-purple.svg)](https://github.com/fugerit-org/fj-universe/blob/main/CODE_OF_CONDUCT.md)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=fugerit-org_github-user-exporter&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=fugerit-org_github-user-exporter)
 
-Lightweight Java 21 CLI application to fetch contributors, collaborators, and optionally issue/PR authors and assignees from a GitHub repository via the GitHub REST API (using standard JDK `java.net.http.HttpClient`), enrich each unique account with public profile metadata (`/users/{login}`), and export the aggregated dataset to **CSV** or **XLSX** using [Fugerit Venus Doc](https://github.com/fugerit-org/fj-doc).
+Lightweight Java 21 CLI application to fetch contributors, collaborators, and optionally issue/PR authors and assignees from a GitHub repository via the GitHub REST API (using standard JDK `java.net.http.HttpClient`), enrich each unique account with public profile metadata (`/users/{login}`), and export the aggregated dataset to **CSV** or **XLSX** using [Fugerit Venus Doc](https://github.com/fugerit-org/github-user-exporter).
 
 ## Requirements
 
@@ -60,12 +61,12 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
 
 ### Examples
 
-Export contributors of `fugerit-org/fj-doc` to CSV (English):
+Export contributors of `fugerit-org/github-user-exporter` to CSV (English):
 
 ```bash
 java -jar target/dist-github-user-exporter-1.0.0.jar \
   --owner fugerit-org \
-  --repo fj-doc \
+  --repo github-user-exporter \
   --format csv \
   --output target/user-export.csv \
   --token "$GITHUB_TOKEN"
@@ -76,7 +77,7 @@ Export contributors, collaborators, issue authors, and assignees (with authored/
 ```bash
 java -jar target/dist-github-user-exporter-1.0.0.jar \
   -o fugerit-org \
-  -r fj-doc \
+  -r github-user-exporter \
   -f xlsx \
   -out target/contributori.xlsx \
   --include-issues-mode ALL \
