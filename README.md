@@ -126,6 +126,10 @@ In XLSX output, the data is written to the `Users` worksheet with automatic colu
 mvn test
 ```
 
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on pull requests, reporting issues, and our [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt).
