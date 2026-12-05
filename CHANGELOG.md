@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 
 - Java 21 LTS CLI application (`GithubUserExporterCli`) using Picocli, standard JDK `java.net.http.HttpClient`, and Fugerit Venus Doc (`fj-doc`) for CSV (`OpenCSVTypeHandler`) and XLSX (`XlsxPoiTypeHandler`) export.
