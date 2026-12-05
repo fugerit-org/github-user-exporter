@@ -23,7 +23,7 @@ mvn clean package -Psinglepackage
 
 This produces `target/dist-github-user-exporter-1.0.0.jar`.
 
-To build only the standard library JAR and run tests:
+To build the standard JAR (with `Main-Class` in `META-INF/MANIFEST.MF` for JBang / Maven distribution) and run tests:
 
 ```bash
 mvn clean package
@@ -31,7 +31,17 @@ mvn clean package
 
 ## Usage
 
-Run the CLI directly with `java -jar`:
+Run via [JBang](https://www.jbang.dev/):
+
+```bash
+jbang github-user-exporter@fugerit-org \
+  --owner <owner> \
+  --repo <repo> \
+  --format <csv|xlsx> \
+  --output <path>
+```
+
+Or run the self-contained JAR directly with `java -jar`:
 
 ```bash
 java -jar target/dist-github-user-exporter-1.0.0.jar \
@@ -49,15 +59,15 @@ java -jar target/dist-github-user-exporter-1.0.0.jar \
 | `-r`, `--repo` | Yes | — | GitHub repository name. |
 | `-f`, `--format` | Yes | — | Export format: `csv` or `xlsx`. |
 | `-out`, `--output` | Yes | — | Destination output file path (parent directories are created automatically). |
-| `-t`, `--token` | No | — | GitHub Personal Access Token (**recommended**; enables collaborator detection, higher rate limits, and private repositories; never logged). |
+| `-t`, `--token` | No | `GITHUB_TOKEN` env var | GitHub Personal Access Token (**recommended**; falls back to `GITHUB_TOKEN` environment variable when omitted; enables collaborator detection, higher rate limits, and private repositories; never logged). |
 | `-im`, `-iim`, `--include-issues-mode` | No | `NONE` | Selectively include users from issues/PRs and append issue columns: `NONE`, `AUTHOR`, `ASSIGNEE`, `ALL` (or `BOTH`). |
 | `-l`, `--lang` | No | `en` | Language tag for CLI messages, logs, role/activity values, and table headers (`en` or `it`). |
-| `-h`, `--help` | No | — | Show help message and exit. |
-| `-V`, `--version` | No | — | Print version information and exit. |
+| `-h`, `--help`, `help` | No | — | Show help message and exit cleanly without network/file access. |
+| `-v`, `-V`, `--version` | No | — | Print tool version and exit. |
 
 > [!TIP]
-> **Using a GitHub Token (`--token` / `-t`) is strongly recommended.**
-> Unauthenticated GitHub REST API calls are limited to **60 requests per hour**, which can be quickly exhausted because the exporter enriches each unique user via `/users/{login}` and paginates contributors/issues. Passing a Personal Access Token (e.g., `-t "$GITHUB_TOKEN"`) raises the limit to **5,000 requests per hour**, enables **Collaborator** role detection (for tokens with repository access), and supports **private repositories**. The token is never logged.
+> **Using a GitHub Token (`--token` / `-t` or `GITHUB_TOKEN` env var) is strongly recommended.**
+> Unauthenticated GitHub REST API calls are limited to **60 requests per hour**, which can be quickly exhausted because the exporter enriches each unique user via `/users/{login}` and paginates contributors/issues. Passing a Personal Access Token (e.g., `-t "$GITHUB_TOKEN"` or exporting `GITHUB_TOKEN`) raises the limit to **5,000 requests per hour**, enables **Collaborator** role detection (for tokens with repository access), and supports **private repositories**. The token is never logged.
 
 ### Examples
 
@@ -95,7 +105,7 @@ java -jar target/dist-github-user-exporter-1.0.0.jar --lang it --help
 
 The tool aggregates and deduplicates accounts across:
 - Commit contributors (`/repos/{owner}/{repo}/contributors`)
-- Repository collaborators (`/repos/{owner}/{repo}/collaborators`, when `--token` has access; otherwise falls back gracefully to `Contributor`)
+- Repository collaborators (`/repos/{owner}/{repo}/collaborators`, when `--token` or `GITHUB_TOKEN` has access; otherwise falls back gracefully to `Contributor`)
 - Issue and Pull Request authors and/or assignees (`/repos/{owner}/{repo}/issues?state=all`), selectively enabled via `--include-issues-mode` (`NONE`, `AUTHOR`, `ASSIGNEE`, `ALL`/`BOTH`) with per-user authored and assigned issue counts
 - Public user profile metadata (`/users/{login}`, cached per unique user; falls back to `-` when `name` or `email` is not publicly exposed)
 
