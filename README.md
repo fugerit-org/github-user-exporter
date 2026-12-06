@@ -4,7 +4,7 @@ See [CHANGELOG.md](CHANGELOG.md) for a history of notable changes.
 
 [![license](https://img.shields.io/badge/License-Apache%20License%202.0-teal.svg)](https://opensource.org/licenses/Apache-2.0)
 [![code of conduct](https://img.shields.io/badge/conduct-Contributor%20Covenant-purple.svg)](https://github.com/fugerit-org/fj-universe/blob/main/CODE_OF_CONDUCT.md)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=fugerit-org_github-user-exporter&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=fugerit-org_github-user-exporter)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=fugerit-org_github-user-exporter&metric=alert_status&branch=main)](https://sonarcloud.io/summary/new_code?id=fugerit-org_github-user-exporter&branch=main)
 
 Lightweight Java 21 CLI application to fetch contributors, collaborators, and optionally issue/PR authors and assignees from a GitHub repository via the GitHub REST API (using standard JDK `java.net.http.HttpClient`), enrich each unique account with public profile metadata (`/users/{login}`), and export the aggregated dataset to **CSV** or **XLSX** using [Fugerit Venus Doc](https://github.com/fugerit-org/github-user-exporter).
 
